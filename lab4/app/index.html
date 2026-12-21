@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Log Analyzer — Лабораторна №4</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #101622; color: #e5ebf4; }
+    main { max-width: 900px; margin: 52px auto; padding: 0 20px; }
+    h1 { margin-bottom: 4px; letter-spacing: -.04em; }
+    p { color: #aab8ce; }
+    .panel { background: #1a2333; border: 1px solid #304057; border-radius: 14px; padding: 24px; margin: 24px 0; }
+    label { display: block; font-weight: 650; margin: 0 0 10px; }
+    textarea { width: 100%; min-height: 220px; resize: vertical; border-radius: 10px; padding: 14px; border: 1px solid #4d617b; background: #0d1420; color: #e5ebf4; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    button { background: #67a5ff; color: #071527; padding: 12px 18px; border: 0; border-radius: 9px; font-weight: 750; cursor: pointer; margin: 14px 9px 0 0; }
+    button.secondary { background: #304056; color: white; }
+    button:disabled { cursor: wait; opacity: .6; }
+    #status { color: #aab8ce; margin-left: 10px; }
+    #result { white-space: pre-wrap; line-height: 1.65; overflow-wrap: anywhere; }
+    #result.error { color: #ff9c9c; }
+    footer { color: #8093ac; font-size: 12px; margin-top: 24px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>AI Log Analyzer</h1>
+  <p>Локальний аналіз Linux / SSH / Nginx логів · Qwen3 через Ollama</p>
+  <section class="panel">
+    <label for="logs">Логи для аналізу</label>
+    <textarea id="logs" placeholder="Встав рядки журналу сюди..."></textarea>
+    <div>
+      <button id="analyze">Аналізувати</button>
+      <button class="secondary" id="sample">Вставити приклад</button>
+      <span id="status" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+  <section class="panel">
+    <label>Результат аналізу</label>
+    <div id="result" aria-live="polite">Тут з’явиться пояснення логів.</div>
+  </section>
+  <footer>Працює лише на цьому комп’ютері. Не вставляй реальні паролі, токени чи інші секрети.</footer>
+</main>
+<script>
+const logs = document.getElementById('logs');
+const analyze = document.getElementById('analyze');
+const status = document.getElementById('status');
+const result = document.getElementById('result');
+document.getElementById('sample').addEventListener('click', () => {
+  logs.value = 'Dec 21 14:10:01 srv sshd[1234]: Failed password for invalid user admin from 203.0.113.42 port 51234 ssh2\nDec 21 14:10:03 srv sshd[1235]: Failed password for root from 203.0.113.42 port 51236 ssh2\nDec 21 14:10:05 srv sshd[1236]: Failed password for root from 203.0.113.42 port 51240 ssh2';
+});
+analyze.addEventListener('click', async () => {
+  if (!logs.value.trim()) { result.textContent = 'Спочатку встав логи.'; result.className = 'error'; return; }
+  analyze.disabled = true; status.textContent = 'Модель аналізує логи…'; result.textContent = '';
+  result.className = '';
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 125000);
+  try {
+    const response = await fetch('/analyze', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({logs: logs.value}), signal: controller.signal
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Невідома помилка сервера');
+    result.textContent = data.answer;
+    status.textContent = 'Готово';
+  } catch (err) {
+    result.className = 'error';
+    result.textContent = err.name === 'AbortError' ? 'Час очікування перевищено.' : 'Помилка: ' + err.message;
+    status.textContent = 'Помилка';
+  } finally {
+    clearTimeout(timeout); analyze.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
