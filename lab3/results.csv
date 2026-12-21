@@ -1,0 +1,9 @@
+Experiment,Model,Settings,Val_loss,Accuracy,Time_seconds,Parameters
+Mini-GPT,Mini-GPT A,2 layers,6.5891,,,360016
+Mini-GPT,Mini-GPT B,3 layers,6.6608,,,410000
+Sentiment comparison,Sentiment,default,,1.0,0.19,278045955
+Sentiment comparison,Zero-shot,default,,1.0,0.98,278811651
+Threshold experiment,Sentiment,threshold=0.0,,1.0,,278045955
+Threshold experiment,Sentiment,threshold=0.5,,1.0,,278045955
+Threshold experiment,Sentiment,threshold=0.7,,1.0,,278045955
+Threshold experiment,Sentiment,threshold=0.9,,1.0,,278045955
